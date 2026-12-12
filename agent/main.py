@@ -48,6 +48,8 @@ from livekit.agents.voice import VoiceActivityVideoSampler
 from livekit.plugins import google, openai
 from openai.types.beta.realtime.session import TurnDetection
 
+import gallery as gallery_mod  # gallery mode (GALLERY_DIR); see agent/gallery.py
+
 logger = logging.getLogger("visionclaw-agent")
 
 INSTRUCTIONS = """You are VisionClaw, an AI assistant the user talks to while showing you the
@@ -137,6 +139,19 @@ class FrameHolder:
         # rather than estimated. Agent-side age only: the glasses to phone and
         # phone to SFU legs run on clocks we cannot read from here.
         self.arrived_at: float = 0.0
+
+
+def latest_frame_image(holder: FrameHolder) -> Image.Image | None:
+    """Latest camera frame as an upright RGB PIL image (rotation applied), or None."""
+    frame = holder.frame
+    if frame is None:
+        return None
+    rgba = frame.convert(rtc.VideoBufferType.RGBA)
+    img = Image.frombuffer("RGBA", (rgba.width, rgba.height), bytes(rgba.data)).convert("RGB")
+    rot = holder.rotation % 360
+    if rot:
+        img = img.rotate(-rot, expand=True)
+    return img
 
 
 def encode_latest_frame(holder: FrameHolder) -> str | None:
@@ -270,6 +285,8 @@ class Userdata:
     # model tends to re-fire the tool when the first is slow (double-fire), and
     # two live CUA runs mean double cost and duplicate relays.
     browse_job: "asyncio.Future[str] | None" = None
+    # Gallery mode: (Inventory, Matcher) when GALLERY_DIR is set, else None.
+    gallery: "tuple[gallery_mod.Inventory, gallery_mod.Matcher] | None" = None
 
 
 _RELAY_STOPWORDS = {"finished", "earlier", "result", "research", "summary", "shopping", "however", "because"}
@@ -555,6 +572,78 @@ async def _notes_call(method: str, user_id: str, payload: dict | None = None, qu
         ) as resp:
             body = await resp.json()
             return {"status": resp.status, **(body if isinstance(body, dict) else {})}
+
+
+_gallery_cache: "tuple[gallery_mod.Inventory, gallery_mod.Matcher] | None | bool" = False
+
+
+def _gallery():
+    """Loaded once per worker process (reference photos are featurised once)."""
+    global _gallery_cache
+    if _gallery_cache is False:
+        try:
+            _gallery_cache = gallery_mod.load_from_env()
+        except Exception:
+            logger.exception("gallery mode requested but the inventory could not be loaded; running normally")
+            _gallery_cache = None
+    return _gallery_cache
+
+
+async def _show_artwork_card(ctx: RunContext[Userdata], inv, w) -> None:
+    room = ctx.userdata.room
+    if room is None or w is None:
+        return
+    try:
+        await _publish_card(room, gallery_mod.artwork_card(inv, w))
+    except Exception:
+        logger.exception("artwork card publish failed: user=%s", ctx.userdata.user_id)
+
+
+@function_tool
+async def lookup_artwork(
+    ctx: RunContext[Userdata],
+    query: str | None = None,
+    artist: str | None = None,
+    max_price_mxn: int | None = None,
+    min_price_mxn: int | None = None,
+    only_available: bool = False,
+) -> str:
+    """Look up the gallery inventory by placard code / id, title, artist, or filters. This is the ONLY
+    source of prices, availability, stories and artist bios: never quote a price from memory.
+    Examples: query="EJ-03"; query="Marea"; artist="Rivera"; max_price_mxn=20000 with only_available=true."""
+    g = ctx.userdata.gallery
+    if g is None:
+        return "Gallery mode is not active."
+    inv, _ = g
+    text, w = inv.lookup(query, artist, max_price_mxn, min_price_mxn, only_available)
+    ctx.userdata.tracer.emit("agent_action", tool="lookup_artwork", query=query, artist=artist,
+                             found=w.id if w else None)
+    await _show_artwork_card(ctx, inv, w)
+    return text
+
+
+@function_tool
+async def identify_artwork(ctx: RunContext[Userdata], region: str = "full") -> str:
+    """Identify which artwork of the inventory the user is looking at, by comparing the camera view with the
+    reference photos. Call it FIRST when the user asks about a piece they are looking at or pointing to.
+    region: "left", "center", "right" or "full" (default) when several pieces are in view.
+    Returns the best match with a confidence and the sales card; if confidence is low, read the placard
+    code from the video and call lookup_artwork."""
+    g = ctx.userdata.gallery
+    if g is None:
+        return "Gallery mode is not active."
+    inv, matcher = g
+    img = latest_frame_image(ctx.userdata.frames)
+    res = None
+    if img is not None:
+        # CPU-bound (SIFT on ~60 refs): keep the realtime loop responsive.
+        res = await asyncio.to_thread(matcher.identify, img, gallery_mod.parse_region(region))
+    text, w = gallery_mod.identify_text(inv, res)
+    ctx.userdata.tracer.emit("agent_action", tool="identify_artwork", region=region,
+                             best=(res.best[0] if res and res.best else None),
+                             confidence=(res.confidence if res else None))
+    await _show_artwork_card(ctx, inv, w)
+    return text
 
 
 @function_tool
@@ -1214,6 +1303,7 @@ async def entrypoint(ctx: JobContext):
     show_card = function_tool(_show_card, name="show_card")
 
     userdata = Userdata(user_id=user_id, frames=frames, tracer=tracer, room=ctx.room)
+    userdata.gallery = _gallery()
     staleness = StalenessSampler(frames)
     session = AgentSession(llm=build_llm(engine), userdata=userdata, video_sampler=staleness)
 
@@ -1245,8 +1335,18 @@ async def entrypoint(ctx: JobContext):
 
     await session.start(
         agent=Agent(
-            instructions=INSTRUCTIONS + (ASSISTIVE_INSTRUCTIONS if profile == "assistive" else ""),
-            tools=[execute, browse, quick_search, show_card, save_note, recall_notes, delete_note],
+            instructions=(
+                gallery_mod.system_instruction(userdata.gallery[0])
+                if userdata.gallery
+                else INSTRUCTIONS + (ASSISTIVE_INSTRUCTIONS if profile == "assistive" else "")
+            ),
+            # Gallery mode: inventory tools only (+ the card tool). No agent/web tools: prices come from
+            # the seller's inventory, never from the model's memory or a search.
+            tools=(
+                [identify_artwork, lookup_artwork, show_card]
+                if userdata.gallery
+                else [execute, browse, quick_search, show_card, save_note, recall_notes, delete_note]
+            ),
         ),
         room=ctx.room,
         # Video is opt-in (RoomInputOptions.video_enabled defaults to False);
@@ -1259,7 +1359,10 @@ async def entrypoint(ctx: JobContext):
     # gateway; deliver them up front so a hangup never discards an answer.
     # Dead app connections ride the same opening beat: one brief mention,
     # then silence -- the fix lives in Settings -> Connected Apps.
-    pending, stale_apps = await asyncio.gather(_drain_pending(user_id), _apps_needing_reconnect(user_id))
+    if userdata.gallery:
+        pending, stale_apps = [], []  # gallery demo: no parked tasks / app reconnect chatter
+    else:
+        pending, stale_apps = await asyncio.gather(_drain_pending(user_id), _apps_needing_reconnect(user_id))
     reconnect_note = ""
     if stale_apps:
         logger.info("apps need reconnect: user=%s apps=%s", user_id, stale_apps)

@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "example_data": true,
+  "gallery": {
+    "name": "Galería de EJEMPLO",
+    "currency": "MXN"
+  },
+  "artworks": [
+    {
+      "id": "EJ-01",
+      "placard_code": "EJ-01",
+      "title": "Marea azul (EJEMPLO)",
+      "artist": "Artista Ejemplo A",
+      "year": "2024",
+      "medium": "Óleo sobre tela",
+      "size_cm": "90 x 120",
+      "price_mxn": 18500,
+      "availability": "disponible",
+      "story": [
+        "Serie inspirada en el mar de noche",
+        "Paleta fría que combina con salas claras",
+        "Edición única, firmada al reverso"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticia con formación en pintura, solo para probar el sistema.",
+      "photo": "EJ-01.jpg",
+      "location": "Pared norte, izquierda",
+      "min_price_mxn": 15000,
+      "private_notes": "Ejemplo de nota privada: preguntó por entrega a domicilio.",
+      "visual_description": "degradado vertical azul oscuro a celeste con círculos de colores"
+    },
+    {
+      "id": "EJ-02",
+      "placard_code": "EJ-02",
+      "title": "Ámbar (EJEMPLO)",
+      "artist": "Artista Ejemplo A",
+      "year": "2023",
+      "medium": "Acrílico sobre lienzo",
+      "size_cm": "120 x 90",
+      "price_mxn": 24000,
+      "availability": "disponible",
+      "story": [
+        "Colores cálidos para espacios de trabajo",
+        "Texturas con relieve",
+        "Enmarcada en madera"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticia con formación en pintura, solo para probar el sistema.",
+      "photo": "EJ-02.jpg",
+      "location": "Pared norte, centro",
+      "min_price_mxn": 20000,
+      "visual_description": "degradado horizontal naranja rojizo a amarillo con rectángulos"
+    },
+    {
+      "id": "EJ-03",
+      "placard_code": "EJ-03",
+      "title": "Bosque quieto (EJEMPLO)",
+      "artist": "Artista Ejemplo B",
+      "year": "2022",
+      "medium": "Técnica mixta sobre madera",
+      "size_cm": "100 x 100",
+      "price_mxn": 31000,
+      "availability": "apartada",
+      "story": [
+        "Cuadrado, funciona en pareja con otras obras de la serie",
+        "Capas de pigmento y barniz"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticio, solo para probar el sistema.",
+      "photo": "EJ-03.jpg",
+      "location": "Pared este",
+      "min_price_mxn": 27000,
+      "private_notes": "Apartada por cliente de ejemplo hasta el domingo 6 pm.",
+      "visual_description": "verdes con líneas oscuras cruzando"
+    },
+    {
+      "id": "EJ-04",
+      "placard_code": "EJ-04",
+      "title": "Violeta (EJEMPLO)",
+      "artist": "Artista Ejemplo B",
+      "year": "2025",
+      "medium": "Acuarela sobre papel",
+      "size_cm": "80 x 120",
+      "price_mxn": 9800,
+      "availability": "disponible",
+      "story": [
+        "Obra en papel, ligera y fácil de transportar",
+        "Tonos rosas y morados"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticio, solo para probar el sistema.",
+      "photo": "EJ-04.jpg",
+      "location": "Pared este, abajo",
+      "min_price_mxn": 8000,
+      "visual_description": "degradado vertical morado a rosa con triángulos"
+    },
+    {
+      "id": "EJ-05",
+      "placard_code": "EJ-05",
+      "title": "Contraste (EJEMPLO)",
+      "artist": "Artista Ejemplo C",
+      "year": "2021",
+      "medium": "Grabado sobre papel",
+      "size_cm": "120 x 80",
+      "price_mxn": 15200,
+      "availability": "vendida",
+      "story": [
+        "Blanco y negro de alto contraste",
+        "Edición de 10 ejemplares"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticia, solo para probar el sistema.",
+      "photo": "EJ-05.jpg",
+      "location": "Pared sur",
+      "private_notes": "Ya vendida en la inauguración (ejemplo).",
+      "visual_description": "blanco a negro con rectángulos de colores"
+    },
+    {
+      "id": "EJ-06",
+      "placard_code": "EJ-06",
+      "title": "Sol bajo (EJEMPLO)",
+      "artist": "Artista Ejemplo C",
+      "year": "2024",
+      "medium": "Óleo sobre tela",
+      "size_cm": "90 x 90",
+      "price_mxn": 27500,
+      "availability": "disponible",
+      "story": [
+        "Cuadrado luminoso, ideal para sala",
+        "Certificado de autenticidad incluido"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticia, solo para probar el sistema.",
+      "photo": "EJ-06.jpg",
+      "location": "Pared sur, centro",
+      "min_price_mxn": 23000,
+      "visual_description": "amarillo a azul turquesa con círculos"
+    },
+    {
+      "id": "EJ-07",
+      "placard_code": "EJ-07",
+      "title": "Ceniza (EJEMPLO)",
+      "artist": "Artista Ejemplo D",
+      "year": "2023",
+      "medium": "Carbón y acrílico",
+      "size_cm": "90 x 120",
+      "price_mxn": 12900,
+      "availability": "disponible",
+      "story": [
+        "Piezas oscuras que dan profundidad",
+        "Serie de tres, esta es la primera"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticio, solo para probar el sistema.",
+      "photo": "EJ-07.jpg",
+      "location": "Pared oeste, izquierda",
+      "min_price_mxn": 10500,
+      "visual_description": "tonos guinda oscuros con líneas"
+    },
+    {
+      "id": "EJ-08",
+      "placard_code": "EJ-08",
+      "title": "Brisa (EJEMPLO)",
+      "artist": "Artista Ejemplo D",
+      "year": "2025",
+      "medium": "Acuarela sobre papel",
+      "size_cm": "120 x 90",
+      "price_mxn": 11300,
+      "availability": "disponible",
+      "story": [
+        "Ligera, con aire de verano",
+        "Buena opción de regalo"
+      ],
+      "artist_bio": "DATO DE EJEMPLO: artista ficticio, solo para probar el sistema.",
+      "photo": "EJ-08.jpg",
+      "location": "Pared oeste, derecha",
+      "min_price_mxn": 9500,
+      "visual_description": "turquesa a crema con triángulos"
+    }
+  ]
+}

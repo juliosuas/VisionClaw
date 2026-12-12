@@ -10,3 +10,10 @@ samples/CameraAccessAndroid/local.properties
 
 # Machine-local symlinks to the DAT SDK skills (absolute paths, not portable)
 .claude/skills/
+
+# Galería: llaves y datos reales
+gallery/.env.galeria
+gallery/data/
+gallery/inventario/inventario.csv
+gallery/inventario/fotos/
+agent/.venv/
