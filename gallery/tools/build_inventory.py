@@ -58,6 +58,7 @@ def build(csv_path, photos_dir, out_dir, gallery_name="", notes="", example=Fals
         rows = list(reader)
 
     artworks, seen, photos_used = [], set(), []
+    no_availability = []
     for n, row in enumerate(rows, start=2):
         row = {k.strip(): (v or "").strip() for k, v in row.items() if k}
         if not any(row.values()):
@@ -88,10 +89,14 @@ def build(csv_path, photos_dir, out_dir, gallery_name="", notes="", example=Fals
             errors.append(f"{where}: min_price_mxn: {e}")
         if price is not None and floor is not None and floor > price:
             errors.append(f"{where}: el precio mínimo ({floor}) es mayor que el precio ({price})")
-        availability = AVAILABILITY.get(fold(row.get("availability", "")) or "disponible")
-        if availability is None:
-            errors.append(f"{where}: availability {row.get('availability')!r} no válida (disponible / apartada / vendida)")
-            availability = "disponible"
+        # Vacío = "no registrada": NUNCA se asume "disponible" (el asistente no debe prometer una obra sin confirmar).
+        availability = None
+        if fold(row.get("availability", "")):
+            availability = AVAILABILITY.get(fold(row["availability"]))
+            if availability is None:
+                errors.append(f"{where}: availability {row.get('availability')!r} no válida (disponible / apartada / vendida)")
+        else:
+            no_availability.append(wid)
         photo = row.get("photo", "")
         if photo:
             src = Path(photos_dir) / photo
@@ -112,9 +117,13 @@ def build(csv_path, photos_dir, out_dir, gallery_name="", notes="", example=Fals
             "photo": (Path(photo).stem + ".jpg") if photo else None, "location": row.get("location") or None,
             "min_price_mxn": floor, "private_notes": row.get("private_notes") or None,
             "visual_description": row.get("visual_description") or None,
+            "price_note": row.get("price_note") or None, "catalog_notes": row.get("catalog_notes") or None,
         }
         artworks.append({k: v for k, v in art.items() if v is not None})
 
+    if no_availability:
+        warnings.append(f"{len(no_availability)} obra(s) sin disponibilidad: el asistente dirá 'disponibilidad no registrada' "
+                        f"(llena la columna availability: disponible / apartada / vendida)")
     if not artworks and not errors:
         errors.append("El CSV no tiene obras")
     inventory = {

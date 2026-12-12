@@ -112,3 +112,13 @@ Con el **inventario real** repite 2–7 con 5 obras tuyas antes de ir a la galer
 ## Rama alternativa (archivada)
 
 `gallery-mode-direct-sdk04`: versión que habla directo con Gemini sin servidor (solo llave de Gemini + Xcode) y reconoce con Apple Vision en el iPhone. Está sobre una base de julio con el SDK DAT **0.4**, que según el historial del repo **no puede transmitir desde lentes con firmware 0.9** (sí funciona con la cámara del iPhone). Úsala solo si montar LiveKit resulta imposible y aceptas demo sin lentes. Sus 17 pruebas en Swift pasan en Linux; el código de iOS (Vision, UI) solo se verificó de sintaxis.
+
+
+## Catálogo real (Galería Pedro Ávila, PDF «LA MEXICANA»)
+
+El catálogo trae 164 piezas con título, técnica, medidas, año (parcial), precio MXN (+ IVA) y biografía del artista; **no trae disponibilidad, precio mínimo ni notas privadas**.
+
+1. `python3 gallery/tools/extract_catalogo_pedroavila.py --pdf <catalogo.pdf>` genera `gallery/inventario/inventario.csv` y una foto por pieza en `gallery/inventario/fotos/` (ambos fuera de git a propósito: llevan precios).
+2. Columnas nuevas: `price_note` («+ IVA; precio por pieza (c/u)») y `catalog_notes` (ediciones, sets, objetos de diseño).
+3. **Disponibilidad vacía = «no registrada»**: el asistente no la da por disponible ni por vendida. Llena la columna `availability` (disponible / apartada / vendida) antes del domingo y vuelve a correr `build_inventory.py`.
+4. Simulación con el inventario real: `python3 gallery/tools/simulate_real.py` (fotos del catálogo + recorte, rotación, luz, lejanía).

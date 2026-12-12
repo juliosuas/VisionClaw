@@ -191,3 +191,29 @@ def test_stranger_artwork_is_not_confident(inv, matcher):
 @cv
 def test_empty_wall_is_not_confident(inv, matcher):
     assert matcher.identify(framesim.wall(seed=9), "full").confidence == "baja"
+
+
+# ---------------------------------------------------------------- disponibilidad vacía = "no registrada"
+def test_empty_availability_is_not_registered(tmp_path):
+    csv = tmp_path / "i.csv"
+    csv.write_text("id,title,artist,price_mxn,availability,size_cm,price_note\n"
+                   "N1,Obra N1,Artista X,1000,,20 x 30,+ IVA; precio por pieza (c/u)\n"
+                   "N2,Obra N2,Artista X,2000,vendida,Papel: 80 x 75 cm,\n", encoding="utf-8")
+    out = tmp_path / "out"
+    _, errors, warnings, _ = bi.build(csv, tmp_path, out, "Galería Test")
+    assert not errors
+    assert any("sin disponibilidad" in w for w in warnings)
+    data = json.loads((out / "gallery_inventory.json").read_text(encoding="utf-8"))
+    n1 = next(a for a in data["artworks"] if a["id"] == "N1")
+    assert "availability" not in n1  # no se inventa "disponible"
+    inv = G.Inventory.load(out)
+    w = inv.get("N1")
+    text = inv.detail(w)
+    assert not w.status_known and w.availability is None
+    assert "no registrada" in text and "ESTADO: disponible" not in text
+    assert "(+ IVA; precio por pieza (c/u))" in text and "Medidas: 20 x 30 cm." in text
+    card = G.artwork_card(inv, w)
+    assert {"label": "Estado", "value": "No registrada"} in card["facts"]
+    assert "Disponible" not in json.dumps(card, ensure_ascii=False)
+    assert "no registrada" in G.system_instruction(inv)
+    assert inv.get("N2").sold and "Medidas: Papel: 80 x 75 cm." in inv.detail(inv.get("N2"))

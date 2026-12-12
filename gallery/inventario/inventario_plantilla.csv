@@ -1,1 +1,1 @@
-id,placard_code,title,artist,year,medium,size_cm,price_mxn,availability,story,artist_bio,photo,location,min_price_mxn,private_notes,visual_description
+id,placard_code,title,artist,year,medium,size_cm,price_mxn,availability,story,artist_bio,photo,location,min_price_mxn,private_notes,visual_description,price_note,catalog_notes

@@ -51,6 +51,11 @@ def tokens(s: str) -> list[str]:
     return [t for t in re.split(r"[^a-z0-9]+", normalize(s)) if len(t) >= 2 and t not in _STOP]
 
 
+def size_text(size: str) -> str:
+    """Medidas tal como vienen; añade " cm" solo si el texto es un número pelado."""
+    return size if re.search(r"[A-Za-zÁ-úÑñ]", re.sub(r"[xX×]", "", size)) else f"{size} cm"
+
+
 def money(amount: int, currency: str = "MXN") -> str:
     return ("-" if amount < 0 else "") + "$" + f"{abs(amount):,}" + " " + currency
 
@@ -75,6 +80,8 @@ class Artwork:
     min_price_mxn: int | None = None
     private_notes: str | None = None
     visual_description: str | None = None
+    price_note: str | None = None  # p. ej. "+ IVA; precio por pieza (c/u)" tal como lo indica el catálogo
+    catalog_notes: str | None = None  # ediciones, sets, creador de objetos de diseño...
 
     @property
     def sold(self) -> bool:
@@ -83,6 +90,10 @@ class Artwork:
     @property
     def reserved(self) -> bool:
         return normalize(self.availability or "").startswith("aparta")
+
+    @property
+    def status_known(self) -> bool:
+        return bool((self.availability or "").strip())
 
     @property
     def available(self) -> bool:
@@ -175,14 +186,19 @@ class Inventory:
         if w.medium:
             L.append(f"Técnica: {w.medium}.")
         if w.size_cm:
-            L.append(f"Medidas: {w.size_cm} cm.")
-        L.append(f"PRECIO: {self.price_text(w)}.")
+            L.append(f"Medidas: {size_text(w.size_cm)}.")
+        L.append(f"PRECIO: {self.price_text(w)}" + (f" ({w.price_note})" if w.price_note else "") + ".")
         if w.sold:
             L.append("ESTADO: VENDIDA. No la ofrezcas; sugiere obras similares.")
         elif w.reserved:
             L.append("ESTADO: APARTADA. Confirma con Julio antes de ofrecerla.")
+        elif not w.status_known:
+            L.append("ESTADO: no registrada (el catálogo no trae disponibilidad). NO digas que está disponible ni que está "
+                     "vendida: di 'disponibilidad no registrada' y confirma con Julio o la galería antes de prometerla.")
         else:
             L.append("ESTADO: disponible.")
+        if w.catalog_notes:
+            L.append(f"Notas del catálogo: {w.catalog_notes}.")
         if w.location:
             L.append(f"Ubicación en sala: {w.location}.")
         if w.story:
@@ -230,9 +246,11 @@ def artwork_card(inv: Inventory, w: Artwork) -> dict[str, Any]:
     if w.medium:
         facts.append({"label": "Técnica", "value": w.medium})
     if w.size_cm:
-        facts.append({"label": "Medidas", "value": f"{w.size_cm} cm"})
-    status = "Vendida" if w.sold else "Apartada" if w.reserved else "Disponible"
+        facts.append({"label": "Medidas", "value": size_text(w.size_cm)})
+    status = "Vendida" if w.sold else "Apartada" if w.reserved else "Disponible" if w.status_known else "No registrada"
     facts.append({"label": "Estado", "value": status})
+    if w.price_note:
+        facts.append({"label": "Nota de precio", "value": w.price_note})
     if w.location:
         facts.append({"label": "Ubicación", "value": w.location})
     card = {
@@ -259,7 +277,7 @@ REGLAS DURAS
 3. Si la confianza de identify_artwork es baja, o no estás seguro: lee el código de la cartela en el video (si no lo alcanzas a leer, pide a Julio que se acerque) y llama a lookup_artwork con ese código. Si aun así no estás seguro, dilo y pregunta a Julio.
 4. Si Julio nombra la obra, el código o el artista, usa lookup_artwork directamente. Para preguntas como "¿qué tengo de menos de 20 mil?" usa lookup_artwork con filtros.
 5. Respuesta de precio: primero el precio y la disponibilidad, luego 1 o 2 puntos de venta. Máximo 2 frases salvo que Julio pida más ("dame el pitch completo" = hasta 5 frases).
-6. Si la obra está VENDIDA o APARTADA, dilo de inmediato y sugiere una parecida disponible usando lookup_artwork.
+6. Si la obra está VENDIDA o APARTADA, dilo de inmediato y sugiere una parecida disponible usando lookup_artwork. Si dice "no registrada", di "disponibilidad no registrada": nunca la des por disponible.
 7. Los datos marcados [PRIVADO] (precio mínimo, notas) son solo para Julio: dilos únicamente si él los pide ("¿hasta cuánto puedo bajar?") y recuérdale hablar con discreción.
 8. No uses internet ni otras herramientas para precios o datos de obras: solo el inventario.
 9. Las herramientas ya ponen una tarjeta en pantalla; no la repitas, solo habla.
